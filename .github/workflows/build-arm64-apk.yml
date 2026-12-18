@@ -1,4 +1,4 @@
-name: Build ARM64 Release APK
+name: Build Installable ARM64 APK
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build-arm64-apk:
-    name: Build Fossify ARM64 APK
+    name: Build Installable FOSS APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,25 +44,54 @@ jobs:
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
 
-      - name: Build FOSS release APK for arm64-v8a
-        run: ./gradlew :app:assembleFossRelease -PABI_SPLITS=arm64-v8a --no-daemon
+      - name: Build signed, ARM64-compatible FOSS debug APK
+        run: ./gradlew :app:assembleFossDebug --no-daemon
 
-      - name: Report signing status
-        id: signing
+      - name: Verify debug APK signature
+        id: verify_debug
+        shell: bash
         run: |
-          if [[ -s app/release.jks ]]; then
-            echo "status=signed" >> "$GITHUB_OUTPUT"
-            echo "Built a signed release APK." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "status=unsigned" >> "$GITHUB_OUTPUT"
-            echo "No Android signing keystore is configured; the release APK is unsigned and cannot update an existing installation." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          apk=$(find app/build/outputs/apk/foss/debug -maxdepth 1 -type f -name '*.apk' -print -quit)
+          test -n "$apk"
+          sdk_dir="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          apksigner=$(find "$sdk_dir/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose "$apk"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "The FOSS debug APK is signed and verified. It uses the .debug application ID and installs alongside the production app." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload ARM64 APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: contacts-arm64-v8a-release-${{ steps.signing.outputs.status }}
-          path: app/build/outputs/apk/foss/release/*arm64-v8a*.apk
+          name: contacts-arm64-compatible-debug-signed
+          path: ${{ steps.verify_debug.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build signed release APKs when a release key is configured
+        if: steps.signing_key.outputs.available == 'true'
+        run: ./gradlew :app:assembleFossRelease -PABI_SPLITS=true --no-daemon
+
+      - name: Verify signed universal release APK
+        if: steps.signing_key.outputs.available == 'true'
+        id: verify_release
+        shell: bash
+        run: |
+          apk=$(find app/build/outputs/apk/foss/release -maxdepth 1 -type f -name '*universal*.apk' -print -quit)
+          test -n "$apk"
+          sdk_dir="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          apksigner=$(find "$sdk_dir/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose "$apk"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "The signed universal release APK is verified and can be installed on ARM64 devices." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed universal release APK
+        if: steps.signing_key.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: contacts-universal-release-signed
+          path: ${{ steps.verify_release.outputs.apk }}
           if-no-files-found: error
           retention-days: 30
 
