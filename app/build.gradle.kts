@@ -15,6 +15,13 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val abiSplitSetting = providers.gradleProperty("ABI_SPLITS").orNull
+val abiSplitAbis = when (abiSplitSetting?.lowercase()) {
+    null, "", "false" -> emptyList()
+    "true" -> listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+    else -> abiSplitSetting.orEmpty().split(',').map(String::trim).filter(String::isNotEmpty)
+}
+
 fun hasSigningVars(): Boolean {
     return providers.environmentVariable("SIGNING_KEY_ALIAS").orNull != null
             && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
@@ -64,6 +71,17 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    splits {
+        abi {
+            isEnable = abiSplitAbis.isNotEmpty()
+            if (isEnable) {
+                reset()
+                include(*abiSplitAbis.toTypedArray())
+                isUniversalApk = abiSplitSetting.equals("true", ignoreCase = true)
+            }
+        }
     }
 
     buildTypes {
@@ -140,6 +158,7 @@ detekt {
 
 dependencies {
     implementation(libs.fossify.commons)
+    implementation(libs.hyperisland.kit)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.autofittextview)
     implementation(libs.ezvcard)

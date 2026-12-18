@@ -18,4 +18,8 @@ class Config(context: Context) : BaseConfig(context) {
         set(autoBackupContactSources) = prefs.edit().remove(AUTO_BACKUP_CONTACT_SOURCES).putStringSet(AUTO_BACKUP_CONTACT_SOURCES, autoBackupContactSources)
             .apply()
 
+    var birthdayNotificationsEnabled: Boolean
+        get() = prefs.getBoolean(BIRTHDAY_NOTIFICATIONS_ENABLED, false)
+        set(enabled) = prefs.edit().putBoolean(BIRTHDAY_NOTIFICATIONS_ENABLED, enabled).apply()
+
 }

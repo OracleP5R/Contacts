@@ -374,6 +374,36 @@
                 layout="@layout/divider" />
 
             <TextView
+                android:id="@+id/settings_birthday_reminders_label"
+                style="@style/SettingsSectionLabelStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/birthday_reminders" />
+
+            <RelativeLayout
+                android:id="@+id/settings_birthday_notifications_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_birthday_notifications"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/enable_birthday_notifications" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_birthday_notifications_summary"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/settings_birthday_notifications"
+                    android:text="@string/birthday_notifications_hyperos_note" />
+
+            </RelativeLayout>
+
+            <TextView
                 android:id="@+id/settings_backups_label"
                 style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
