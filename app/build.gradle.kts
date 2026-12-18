@@ -16,6 +16,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 val abiSplitSetting = providers.gradleProperty("ABI_SPLITS").orNull
+val signReleaseWithDebugKey = providers.gradleProperty("SIGN_RELEASE_WITH_DEBUG_KEY").orNull == "true"
 val abiSplitAbis = when (abiSplitSetting?.lowercase()) {
     null, "", "false" -> emptyList()
     "true" -> listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
@@ -97,6 +98,8 @@ android {
             )
             if (keystorePropertiesFile.exists() || hasSigningVars()) {
                 signingConfig = signingConfigs.getByName("release")
+            } else if (signReleaseWithDebugKey) {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }

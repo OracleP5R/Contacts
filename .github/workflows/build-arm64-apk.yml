@@ -68,12 +68,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Build signed release APKs when a release key is configured
-        if: steps.signing_key.outputs.available == 'true'
-        run: ./gradlew :app:assembleFossRelease -PABI_SPLITS=true --no-daemon
+      - name: Select release signing mode
+        id: release_mode
+        run: |
+          if [[ "${{ steps.signing_key.outputs.available }}" == "true" ]]; then
+            echo "mode=release-key" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=debug-key" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Verify signed universal release APK
-        if: steps.signing_key.outputs.available == 'true'
+      - name: Build R8-minified universal release APK
+        run: |
+          if [[ "${{ steps.signing_key.outputs.available }}" == "true" ]]; then
+            ./gradlew :app:assembleFossRelease -PABI_SPLITS=true --no-daemon
+          else
+            ./gradlew :app:assembleFossRelease -PABI_SPLITS=true -PSIGN_RELEASE_WITH_DEBUG_KEY=true --no-daemon
+          fi
+
+      - name: Verify universal release APK signature
         id: verify_release
         shell: bash
         run: |
@@ -84,13 +96,16 @@ jobs:
           test -x "$apksigner"
           "$apksigner" verify --verbose "$apk"
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
-          echo "The signed universal release APK is verified and can be installed on ARM64 devices." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${{ steps.release_mode.outputs.mode }}" == "debug-key" ]]; then
+            echo "The R8-minified release APK is installable and verified with a temporary debug key. It cannot update the production app or be distributed as an official release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The signed R8-minified universal release APK is verified and can be installed on ARM64 devices." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
-      - name: Upload signed universal release APK
-        if: steps.signing_key.outputs.available == 'true'
+      - name: Upload universal release APK
         uses: actions/upload-artifact@v4
         with:
-          name: contacts-universal-release-signed
+          name: contacts-universal-r8-release-${{ steps.release_mode.outputs.mode }}
           path: ${{ steps.verify_release.outputs.apk }}
           if-no-files-found: error
           retention-days: 30
