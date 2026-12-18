@@ -1,10 +1,15 @@
 package org.fossify.contacts.activities
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
@@ -17,6 +22,7 @@ import org.fossify.contacts.dialogs.ManageAutoBackupsDialog
 import org.fossify.contacts.dialogs.ManageVisibleFieldsDialog
 import org.fossify.contacts.dialogs.ManageVisibleTabsDialog
 import org.fossify.contacts.extensions.*
+import org.fossify.contacts.helpers.BirthdayNotifications
 import org.fossify.contacts.helpers.VcfExporter
 import java.io.OutputStream
 import java.util.Locale
@@ -29,6 +35,12 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        binding.settingsBirthdayNotifications.isChecked = granted
+        BirthdayNotifications.setEnabled(this, granted)
+    }
 
     private var ignoredExportContactSources = HashSet<String>()
 
@@ -60,6 +72,7 @@ class SettingsActivity : SimpleActivity() {
         setupShowPrivateContacts()
         setupOnContactClick()
         setupDefaultTab()
+        setupBirthdayNotifications()
         setupEnableAutomaticBackups()
         setupManageAutomaticBackups()
         setupExportContacts()
@@ -250,6 +263,27 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsMergeDuplicateContactsHolder.setOnClickListener {
             binding.settingsMergeDuplicateContacts.toggle()
             config.mergeDuplicateContacts = binding.settingsMergeDuplicateContacts.isChecked
+        }
+    }
+
+    private fun setupBirthdayNotifications() {
+        binding.settingsBirthdayNotifications.isChecked = config.birthdayNotificationsEnabled
+        binding.settingsBirthdayNotificationsHolder.setOnClickListener {
+            val enable = !binding.settingsBirthdayNotifications.isChecked
+            if (!enable) {
+                binding.settingsBirthdayNotifications.isChecked = false
+                BirthdayNotifications.setEnabled(this, false)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                binding.settingsBirthdayNotifications.isChecked = true
+                BirthdayNotifications.setEnabled(this, true)
+            }
         }
     }
 

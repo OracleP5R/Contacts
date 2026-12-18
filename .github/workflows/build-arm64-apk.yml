@@ -1,0 +1,60 @@
+name: Build ARM64 Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-apk:
+    name: Build Fossify ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        uses: FossifyOrg/.github/.github/actions/decode-secrets@main
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+
+      - name: Build FOSS release APK for arm64-v8a
+        run: ./gradlew :app:assembleFossRelease -PABI_SPLITS=arm64-v8a --no-daemon
+
+      - name: Report signing status
+        id: signing
+        run: |
+          if [[ -s app/release.jks ]]; then
+            echo "status=signed" >> "$GITHUB_OUTPUT"
+            echo "Built a signed release APK." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "status=unsigned" >> "$GITHUB_OUTPUT"
+            echo "No Android signing keystore is configured; the release APK is unsigned and cannot update an existing installation." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: contacts-arm64-v8a-release-${{ steps.signing.outputs.status }}
+          path: app/build/outputs/apk/foss/release/*arm64-v8a*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove signing keystore
+        if: always()
+        run: rm -f app/release.jks

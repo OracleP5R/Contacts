@@ -56,6 +56,13 @@
     <string name="show_only_contacts_with_numbers">Show only contacts with phone numbers</string>
     <string name="show_private_contacts">Show private contacts to Fossify Phone, Messages, and Calendar</string>
     <string name="merge_duplicate_contacts">Merge duplicate contacts</string>
+    <string name="birthday_reminders">Birthday reminders</string>
+    <string name="enable_birthday_notifications">Notify me about contact birthdays (daily at 9:00 AM)</string>
+    <string name="birthday_notifications_hyperos_note">Birthday alerts include HyperOS Island data and fall back to standard notifications elsewhere. HyperOS may require Focus Notifications to be enabled for Contacts in system settings.</string>
+    <string name="birthday_notifications">Birthday reminders</string>
+    <string name="birthday_notifications_description">Notifications for contact birthdays</string>
+    <string name="birthday_today">It is their birthday today!</string>
+    <string name="unknown_contact">Contact</string>
 
     <!-- Favorites -->
     <string name="no_favorites">Seems like you haven\'t added any favorite contacts yet.</string>
