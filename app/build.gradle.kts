@@ -99,6 +99,7 @@ android {
             if (keystorePropertiesFile.exists() || hasSigningVars()) {
                 signingConfig = signingConfigs.getByName("release")
             } else if (signReleaseWithDebugKey) {
+                applicationIdSuffix = ".debug"
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
